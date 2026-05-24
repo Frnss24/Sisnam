@@ -494,24 +494,29 @@
 </div>
 
 <script>
-    // --- 1. KONFIGURASI KONEKSI BROKER AMAN (UNTUK HTTPS / GITHUB PAGES) ---
-    // Kita ganti port ke 8884 dan tambahkan 'wss://' agar lolos mixed-content blocking di browser
+    // --- 1. KONFIGURASI KONEKSI BROKER SECURE WEBOSCKET (FIX GITHUB PAGES) ---
     const broker = "broker.hivemq.com";
-    const clientId = "Web_Dashboard_" + Math.random().toString(16).substr(2, 8);
+    const clientId = "Frans_Dashboard_" + Math.random().toString(16).substr(2, 8);
 
-    // Inisialisasi Paho MQTT Client menggunakan jalur wss://
+    // Gunakan skema wss:// dengan path /mqtt murni tanpa port bertumpuk di awal string
     const client = new Paho.MQTT.Client("wss://" + broker + "/mqtt", clientId);
 
     // Set fungsi handler
     client.onConnectionLost = onConnectionLost;
     client.onMessageArrived = onMessageArrived;
 
-    // Mulai menyambungkan ke Broker dengan opsi useSSL diaktifkan
-    client.connect({ 
+    // Tambahkan properti parameter koneksi SSL lengkap
+    const connectOptions = {
+        useSSL: true,
+        timeout: 3,
+        keepAliveInterval: 60,
+        cleanSession: true,
         onSuccess: onConnect, 
-        onFailure: onFailure,
-        useSSL: true // Wajib bernilai true saat di-hosting secara online
-    });
+        onFailure: onFailure
+    };
+
+    // Jalankan koneksi aman
+    client.connect(connectOptions);
 
     // Fungsi jika Berhasil Konek ke Broker
     function onConnect() {
@@ -566,7 +571,7 @@
             alertBox.className = "security-alert alert-danger";
         }
         else if (topic === "frans_sinaga/home/status/offline") {
-            // Menangkap sinyal kematian LWT dari alat virtual
+            // Menangkap sinyal kematian LWT dari alat virtual Wokwi
             alert("⚠️ Peringatan Sistem: " + payload);
         }
     }
@@ -579,7 +584,6 @@
         console.log("Mengirim Perintah Lampu: " + command);
     }
 
-    // Ditambahkan penanganan parameter agar status teks langsung sinkron saat di-reset dari dashboard
     function sendAlarm(command) {
         const message = new Paho.MQTT.Message(command);
         message.destinationName = "frans_sinaga/home/security/alarm";
